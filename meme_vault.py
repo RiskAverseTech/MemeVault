@@ -21,7 +21,7 @@ from pathlib import Path
 from flask import Flask, request, jsonify, send_file, render_template_string, redirect, abort, make_response
 from werkzeug.utils import secure_filename
 
-VERSION = '0.2.0'
+VERSION = '0.2.1'
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 512 * 1024 * 1024  # per upload request
@@ -919,6 +919,15 @@ init();
 </body>
 </html>'''
 
+def same_origin_request():
+    site = request.headers.get('Sec-Fetch-Site')
+    if site is not None and site not in ('same-origin', 'none'):
+        return False
+    origin = request.headers.get('Origin')
+    if origin is not None and origin != f"{request.scheme}://{request.host}":
+        return False
+    return True
+
 @app.before_request
 def guard():
     # Refuse requests whose Host header is not one of ours. A page from
@@ -926,6 +935,16 @@ def guard():
     # be able to drive the export and upload routes.
     host = request.host.rsplit(':', 1)[0] if not request.host.startswith('[') else request.host.split(']')[0] + ']'
     if host not in ALLOWED_HOSTS:
+        abort(403)
+    # Refuse writes that a browser says came from another site. A page you
+    # visit elsewhere can make your browser POST here (a plain form, or a
+    # fetch with a text/plain or multipart body) without any preflight, and
+    # that request arrives with Host: localhost. It cannot read the answer,
+    # but it could still wipe your marks or drop a file into the folder.
+    # Browsers label such requests with Sec-Fetch-Site and Origin; the page
+    # MemeVault serves always sends them as same-origin. Clients that send
+    # neither header (curl, scripts) are not browsers and are unaffected.
+    if request.method not in ('GET', 'HEAD', 'OPTIONS') and not same_origin_request():
         abort(403)
     if not LAN_MODE:
         return None

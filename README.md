@@ -84,8 +84,10 @@ What the token does and does not do:
 - It is new on every start and dies when you quit MemeVault.
 - Anyone on your Wi-Fi who has the link can see the whole folder and add to it.
   Treat the link like a key: do not paste it into a group chat.
-- Requests whose `Host` header is not this machine are refused, in both modes,
-  so a web page you visit elsewhere cannot steer the vault through your browser.
+- Requests whose `Host` header is not this machine are refused, in both modes.
+  Changes (marks, categories, uploads, export) that your browser labels as coming
+  from another site are refused too. Together these stop a web page you visit
+  elsewhere from steering the vault through your browser.
 - Uploads are checked: the file name is sanitised, the extension must be an
   image type MemeVault lists, the first bytes must match that type, and SVGs
   containing scripts are refused. Images are served with a Content-Security-Policy
